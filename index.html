@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 愛的輪轉．待辦事項追蹤板</title>
+<style>
+  :root {
+    --royal-blue: #17458F;
+    --royal-blue-dark: #0C447C;
+    --gold: #F7A81B;
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --text-primary: #222222;
+    --text-secondary: #595959;
+    --text-muted: #9A9A9A;
+    --border: #E4E6EA;
+    --border-strong: #C9CCD3;
+    --admin: #17458F;
+    --admin-bg: #EAF1FB;
+    --program: #0F6E56;
+    --program-bg: #E1F5EE;
+    --charity: #993C1D;
+    --charity-bg: #FAECE7;
+    --logistics: #854F0B;
+    --logistics-bg: #FAEEDA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    padding: 24px 20px 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .setup-banner {
+    background: #FFF4E5; border: 1px solid #F0C36D; color: #7A4A00;
+    border-radius: 10px; padding: 14px 18px; font-size: 13px; margin-bottom: 18px; line-height: 1.6;
+    display: none;
+  }
+  .setup-banner code { background: #FBE6BE; padding: 1px 5px; border-radius: 4px; }
+  .header {
+    background: linear-gradient(135deg, var(--royal-blue), var(--royal-blue-dark));
+    border-radius: 14px; padding: 22px 26px; color: #fff;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;
+  }
+  .header h1 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }
+  .header p { font-size: 13px; margin: 0; color: #D7E3F7; }
+  .header .badge {
+    background: var(--gold); color: #4A2E00; font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; display: inline-block; margin-top: 8px;
+  }
+  .stat-ring { text-align: right; }
+  .ring-num { font-size: 26px; font-weight: 700; }
+  .ring-label { font-size: 12px; color: #D7E3F7; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  .filters { display: flex; gap: 8px; }
+  .filter-btn { border: 1px solid var(--border-strong); background: #fff; color: var(--text-secondary); font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .filter-btn.active { background: var(--royal-blue); border-color: var(--royal-blue); color: #fff; }
+  .name-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .name-field input { border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; font-size: 13px; width: 120px; }
+  .sync-note { font-size: 12px; color: var(--text-muted); }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .col { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .col-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .col-count { font-size: 12px; color: var(--text-secondary); }
+  .progress-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 8px 0 12px; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width .3s; }
+  .task-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 4px; border-radius: 8px; }
+  .task-row:hover { background: var(--bg); }
+  .task-row input[type=checkbox] { margin-top: 3px; width: 15px; height: 15px; flex: none; cursor: pointer; }
+  .task-text { flex: 1; font-size: 13.5px; line-height: 1.4; }
+  .task-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .task-done .task-text { color: var(--text-muted); text-decoration: line-through; }
+  .del-btn { border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 4px; }
+  .del-btn:hover { color: #A32D2D; background: #FCEBEB; }
+  .empty-note { font-size: 12.5px; color: var(--text-muted); padding: 6px 0; }
+  .add-row { display: flex; gap: 6px; margin-top: 10px; }
+  .add-row input { flex: 1; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+  .add-row button { border: none; background: var(--royal-blue); color: #fff; width: 32px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+  .add-row button:hover { background: var(--royal-blue-dark); }
+  .footer-note { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 24px; }
+  .loading-banner { text-align: center; font-size: 13px; color: var(--text-secondary); padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="setupBanner" class="setup-banner">
+    ⚠️ 尚未設定資料來源。請打開這個檔案，把最上方 <code>APPS_SCRIPT_URL</code> 換成你部署 Google Apps Script 後拿到的網址（結尾是 <code>/exec</code>），存檔後重新上傳到 GitHub。
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>2026 愛的輪轉．青少年音樂嘉年華會</h1>
+      <p>暨 六、九分區聯合例會　專案待辦事項追蹤板</p>
+      <span class="badge">多人協作．雲端同步</span>
+    </div>
+    <div class="stat-ring">
+      <div class="ring-num"><span id="donePct">0</span>%</div>
+      <div class="ring-label"><span id="doneCount">0</span> / <span id="totalCount">0</span> 項已完成</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">全部</button>
+      <button class="filter-btn" data-filter="active">未完成</button>
+      <button class="filter-btn" data-filter="done">已完成</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <div class="name-field">
+        <span>你的名字：</span>
+        <input type="text" id="userName" placeholder="例如：PP Win" />
+      </div>
+      <div class="sync-note" id="syncNote">同步中…</div>
+    </div>
+  </div>
+
+  <div id="loadingBanner" class="loading-banner">正在載入待辦事項…</div>
+  <div id="board" class="board" style="display:none;"></div>
+
+  <div class="footer-note">此清單為共享資料，所有拿到這個網址的人看到跟編輯的都是同一份內容；每 6 秒自動同步一次，也可以手動重新整理頁面。</div>
+</div>
+
+<script>
+// ★★★ 請把下面這一行換成你自己部署的 Google Apps Script 網頁應用程式網址（結尾 /exec） ★★★
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzXmnTzGb2ZcDN3w6OnH_N5fcrhZ10boH5YbDVNO0mAwy6xGtH4-czihKcR_sURzCZ7/exec";
+
+const NAME_KEY = "rotary-2026-user-name";
+
+const GROUPS = [
+  { key: "admin", name: "行政組", color: "var(--admin)" },
+  { key: "program", name: "活動組", color: "var(--program)" },
+  { key: "charity", name: "公益組", color: "var(--charity)" },
+  { key: "logistics", name: "後勤組", color: "var(--logistics)" }
+];
+
+const DEFAULT_TASKS = [
+  { id: "1", group: "admin", text: "確認活動日期與場地", done: true, by: "" },
+  { id: "2", group: "admin", text: "建立報到接待動線", done: false, by: "" },
+  { id: "3", group: "admin", text: "準備聯合例會文書資料", done: false, by: "" },
+  { id: "4", group: "admin", text: "帳篷珍珠背板製作", done: false, by: "" },
+  { id: "5", group: "admin", text: "舞台主題背板設計以及製作", done: false, by: "" },
+  { id: "6", group: "admin", text: "財務預算規劃及追蹤結算", done: false, by: "" },
+  { id: "7", group: "admin", text: "廠商訂金及後續付款", done: false, by: "" },
+  { id: "8", group: "admin", text: "抵用卷的印刷及製作", done: false, by: "" },
+  { id: "9", group: "program", text: "規劃舞台節目流程", done: false, by: "" },
+  { id: "10", group: "program", text: "邀約青少年音樂展演團體", done: false, by: "" },
+  { id: "11", group: "program", text: "安排開幕典禮主持人", done: false, by: "" },
+  { id: "12", group: "program", text: "評審委員", done: false, by: "" },
+  { id: "13", group: "program", text: "義診動線的規劃及現場的維持", done: false, by: "" },
+  { id: "14", group: "charity", text: "洽談愛心捐血車", done: false, by: "" },
+  { id: "15", group: "charity", text: "邀請公益團體參展", done: false, by: "" },
+  { id: "16", group: "charity", text: "安排扶青團、扶少團演出", done: false, by: "" },
+  { id: "17", group: "charity", text: "協調公益團體表演內容及演出", done: false, by: "" },
+  { id: "18", group: "charity", text: "口腔診義診協調設備進度", done: false, by: "" },
+  { id: "19", group: "charity", text: "義診動線的規劃及現場的維持", done: false, by: "" },
+  { id: "20", group: "logistics", text: "場地設備租賃", done: false, by: "" },
+  { id: "21", group: "logistics", text: "洽談美食餐車廠商", done: false, by: "" },
+  { id: "22", group: "logistics", text: "規劃交通動線與安全維護", done: false, by: "" },
+  { id: "23", group: "logistics", text: "餐車入場規劃", done: false, by: "" },
+  { id: "24", group: "logistics", text: "善後處理小組", done: false, by: "" },
+  { id: "25", group: "logistics", text: "現場機電設備租借（電風扇、發電機）", done: false, by: "" },
+  { id: "26", group: "logistics", text: "車牌登記及通報", done: false, by: "" },
+  { id: "27", group: "logistics", text: "現場桌椅排列", done: false, by: "" }
+];
+
+let tasks = [];
+let filter = "all";
+let userName = "";
+let lastSavedJSON = "";
+
+const boardEl = document.getElementById("board");
+const loadingBanner = document.getElementById("loadingBanner");
+const syncNote = document.getElementById("syncNote");
+const userNameInput = document.getElementById("userName");
+const setupBanner = document.getElementById("setupBanner");
+
+if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("PASTE_YOUR") === 0) {
+  setupBanner.style.display = "block";
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function loadUserName() {
+  try {
+    const saved = localStorage.getItem(NAME_KEY);
+    if (saved) {
+      userName = saved;
+      userNameInput.value = userName;
+    }
+  } catch (e) { /* localStorage 不可用時忽略 */ }
+}
+
+userNameInput.addEventListener("change", () => {
+  userName = userNameInput.value.trim();
+  try { localStorage.setItem(NAME_KEY, userName); } catch (e) {}
+});
+
+function mergeMissingDefaults() {
+  let added = false;
+  DEFAULT_TASKS.forEach((dt) => {
+    const exists = tasks.some((t) => t.group === dt.group && t.text === dt.text);
+    if (!exists) {
+      tasks.push({ id: genId(), group: dt.group, text: dt.text, done: dt.done, by: "" });
+      added = true;
+    }
+  });
+  return added;
+}
+
+async function fetchRemote() {
+  const res = await fetch(APPS_SCRIPT_URL, { method: "GET" });
+  if (!res.ok) throw new Error("GET failed: " + res.status);
+  return res.json();
+}
+
+async function saveRemote(jsonString) {
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // 避免觸發 CORS 預檢
+    body: JSON.stringify({ value: jsonString }),
+  });
+  if (!res.ok) throw new Error("POST failed: " + res.status);
+  return res.json();
+}
+
+async function loadTasks(showLoading) {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("PASTE_YOUR") === 0) {
+    tasks = DEFAULT_TASKS.slice();
+    render();
+    if (showLoading) {
+      loadingBanner.style.display = "none";
+      boardEl.style.display = "grid";
+    }
+    syncNote.textContent = "尚未連接雲端資料（僅本機預覽）";
+    return;
+  }
+
+  let needsSave = false;
+  try {
+    const data = await fetchRemote();
+    if (data.value) {
+      const incomingJSON = data.value;
+      if (incomingJSON !== lastSavedJSON) {
+        tasks = JSON.parse(incomingJSON);
+      }
+    } else {
+      tasks = DEFAULT_TASKS.slice();
+      needsSave = true;
+    }
+  } catch (e) {
+    console.error("讀取失敗", e);
+    if (tasks.length === 0) tasks = DEFAULT_TASKS.slice();
+    syncNote.textContent = "同步失敗，稍後重試";
+    if (showLoading) {
+      loadingBanner.style.display = "none";
+      boardEl.style.display = "grid";
+    }
+    render();
+    return;
+  }
+
+  if (mergeMissingDefaults()) needsSave = true;
+
+  if (needsSave) {
+    try { await saveTasks(); } catch (err) { console.error("儲存失敗", err); }
+  } else {
+    lastSavedJSON = JSON.stringify(tasks);
+  }
+
+  render();
+  if (showLoading) {
+    loadingBanner.style.display = "none";
+    boardEl.style.display = "grid";
+  }
+  const now = new Date();
+  syncNote.textContent = "已同步 " + now.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+async function saveTasks() {
+  try {
+    lastSavedJSON = JSON.stringify(tasks);
+    await saveRemote(lastSavedJSON);
+  } catch (e) {
+    console.error("儲存失敗", e);
+    syncNote.textContent = "儲存失敗，請檢查網路或 Apps Script 設定";
+  }
+}
+
+function render() {
+  boardEl.innerHTML = "";
+  const totalAll = tasks.length;
+  const doneAll = tasks.filter(t => t.done).length;
+  const pct = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+  document.getElementById("donePct").textContent = pct;
+  document.getElementById("doneCount").textContent = doneAll;
+  document.getElementById("totalCount").textContent = totalAll;
+
+  GROUPS.forEach(g => {
+    const groupAll = tasks.filter(t => t.group === g.key);
+    const groupDone = groupAll.filter(t => t.done).length;
+    const groupPct = groupAll.length ? Math.round((groupDone / groupAll.length) * 100) : 0;
+    const groupShown = groupAll.filter(t => {
+      if (filter === "active") return !t.done;
+      if (filter === "done") return t.done;
+      return true;
+    });
+
+    const col = document.createElement("div");
+    col.className = "col";
+    col.innerHTML = `
+      <div class="col-head">
+        <div class="col-title"><span class="dot" style="background:${g.color};"></span>${g.name}</div>
+        <div class="col-count">${groupDone}/${groupAll.length}</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${groupPct}%; background:${g.color};"></div></div>
+      <div class="task-list"></div>
+      <div class="add-row">
+        <input type="text" placeholder="新增任務，按 Enter" data-group="${g.key}" />
+        <button data-group-add="${g.key}">＋</button>
+      </div>
+    `;
+
+    const list = col.querySelector(".task-list");
+    if (groupShown.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-note";
+      empty.textContent = filter === "done" ? "尚無已完成項目" : "沒有符合的項目";
+      list.appendChild(empty);
+    } else {
+      groupShown.forEach(t => {
+        const row = document.createElement("div");
+        row.className = "task-row" + (t.done ? " task-done" : "");
+        row.innerHTML = `
+          <input type="checkbox" ${t.done ? "checked" : ""} data-toggle="${t.id}" />
+          <div style="flex:1;">
+            <div class="task-text">${escapeHtml(t.text)}</div>
+            ${t.by ? `<div class="task-meta">由 ${escapeHtml(t.by)} 新增</div>` : ""}
+          </div>
+          <button class="del-btn" data-delete="${t.id}" aria-label="刪除">×</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    boardEl.appendChild(col);
+  });
+
+  boardEl.querySelectorAll("[data-toggle]").forEach(el => {
+    el.addEventListener("change", async () => {
+      const id = el.getAttribute("data-toggle");
+      const t = tasks.find(x => x.id === id);
+      if (t) t.done = el.checked;
+      render();
+      await saveTasks();
+    });
+  });
+  boardEl.querySelectorAll("[data-delete]").forEach(el => {
+    el.addEventListener("click", async () => {
+      const id = el.getAttribute("data-delete");
+      tasks = tasks.filter(x => x.id !== id);
+      render();
+      await saveTasks();
+    });
+  });
+  boardEl.querySelectorAll("[data-group-add]").forEach(el => {
+    el.addEventListener("click", () => addTask(el.getAttribute("data-group-add")));
+  });
+  boardEl.querySelectorAll("input[data-group]").forEach(el => {
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTask(el.getAttribute("data-group"));
+    });
+  });
+
+  document.querySelectorAll(".filter-btn").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-filter") === filter);
+  });
+}
+
+async function addTask(groupKey) {
+  const input = boardEl.querySelector(`input[data-group="${groupKey}"]`);
+  const text = input.value.trim();
+  if (!text) return;
+  tasks.push({ id: genId(), group: groupKey, text, done: false, by: userName });
+  input.value = "";
+  render();
+  await saveTasks();
+}
+
+document.querySelectorAll(".filter-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    filter = b.getAttribute("data-filter");
+    render();
+  });
+});
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function init() {
+  loadUserName();
+  await loadTasks(true);
+  setInterval(() => loadTasks(false), 6000);
+}
+
+init();
+</script>
+</body>
+</html>
