@@ -127,7 +127,7 @@
 
 <script>
 // ★★★ 請把下面這一行換成你自己部署的 Google Apps Script 網頁應用程式網址（結尾 /exec） ★★★
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzXmnTzGb2ZcDN3w6OnH_N5fcrhZ10boH5YbDVNO0mAwy6xGtH4-czihKcR_sURzCZ7/exec";
+const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
 
 const NAME_KEY = "rotary-2026-user-name";
 
@@ -406,10 +406,19 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function isTypingActive() {
+  const el = document.activeElement;
+  if (!el || el.tagName !== "INPUT") return false;
+  return el.hasAttribute("data-group") || el.id === "userName";
+}
+
 async function init() {
   loadUserName();
   await loadTasks(true);
-  setInterval(() => loadTasks(false), 6000);
+  setInterval(() => {
+    if (isTypingActive()) return; // 使用者正在輸入時暫停同步，避免打字被打斷
+    loadTasks(false);
+  }, 6000);
 }
 
 init();
